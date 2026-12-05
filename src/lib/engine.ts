@@ -18,15 +18,15 @@ function makePipeline(
   notes: Partial<Record<PipelineStepState['id'], string>> = {}
 ): PipelineStepState[] {
   const defs: Array<{ id: PipelineStepState['id']; label: string; component: string }> = [
-    { id: 'controller', label: '1. Receive Query', component: 'QueryController' },
-    { id: 'schema', label: '2. Load Schema', component: 'SchemaContextProvider' },
-    { id: 'intent', label: '3. Intent Analysis', component: 'IntentAnalysisService (Jackson)' },
-    { id: 'ambiguity', label: '4. Ambiguity Check', component: 'ClarificationEngine' },
-    { id: 'clarification', label: '5. Clarification', component: 'ClarificationService' },
-    { id: 'sql_gen', label: '6. Generate SQL', component: 'SqlGenerationService' },
-    { id: 'validator', label: '7. Validate SQL', component: 'SqlValidator' },
-    { id: 'jdbc', label: '8. PostgreSQL JDBC', component: 'JdbcExecutionService' },
-    { id: 'response', label: '9. Format Result', component: 'ResponseAdapter' },
+    { id: 'controller', label: '1. Got Your Question', component: 'QueryController' },
+    { id: 'schema', label: '2. Checked Known Tables', component: 'SchemaContextProvider' },
+    { id: 'intent', label: '3. Understood Meaning', component: 'IntentAnalysisService' },
+    { id: 'ambiguity', label: '4. Checked for Confusion', component: 'ClarificationEngine' },
+    { id: 'clarification', label: '5. Asked Follow-up', component: 'ClarificationService' },
+    { id: 'sql_gen', label: '6. Wrote SQL Query', component: 'SqlGenerationService' },
+    { id: 'validator', label: '7. Safety Check (Read-Only)', component: 'SqlValidator' },
+    { id: 'jdbc', label: '8. Ran on Database', component: 'PostgreSQL JDBC' },
+    { id: 'response', label: '9. Showed Result', component: 'ResponseAdapter' },
   ];
 
   return defs.map((d) => ({

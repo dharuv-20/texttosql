@@ -47,44 +47,44 @@ const DEMO_PRESETS: Array<{
   items: Array<{ label: string; query: string; tag: string }>;
 }> = [
   {
-    group: 'Ambiguous (Triggers Clarification)',
+    group: '1. Unclear Questions (System Asks Back)',
     items: [
-      { label: 'Best customer in 2025', query: 'Best customer in 2025', tag: 'Metric' },
-      { label: 'Show recent orders.', query: 'Show recent orders.', tag: 'Time' },
-      { label: 'Which product performed better?', query: 'Which product performed better?', tag: 'Compare' },
-      { label: 'Sales for North region', query: 'Show sales for the North region last quarter.', tag: 'Scope' },
+      { label: 'Best customer in 2025', query: 'Best customer in 2025', tag: 'Metric?' },
+      { label: 'Show recent orders.', query: 'Show recent orders.', tag: 'Dates?' },
+      { label: 'Which product performed better?', query: 'Which product performed better?', tag: 'Compare?' },
+      { label: 'Sales for North region', query: 'Show sales for the North region last quarter.', tag: 'Cities?' },
     ],
   },
   {
-    group: 'Clear (Direct SQL Execution)',
+    group: '2. Clear Questions (Instant Answer)',
     items: [
-      { label: 'Best customer by revenue in 2025', query: 'Best customer by revenue in 2025', tag: 'TC06' },
+      { label: 'Best customer by revenue in 2025', query: 'Best customer by revenue in 2025', tag: 'Clear' },
       { label: 'Best customer by revenue', query: 'Best customer by revenue', tag: 'All Years' },
-      { label: 'Show customers from Delhi.', query: 'Show customers from Delhi.', tag: 'TC01' },
-      { label: 'Count orders in 2025.', query: 'Count orders in 2025.', tag: 'TC02' },
-      { label: 'Top 5 products by quantity sold.', query: 'Top 5 products by quantity sold.', tag: 'TC07' },
+      { label: 'Show customers from Delhi.', query: 'Show customers from Delhi.', tag: 'Filter' },
+      { label: 'Count orders in 2025.', query: 'Count orders in 2025.', tag: 'Count' },
+      { label: 'Top 5 products by quantity sold.', query: 'Top 5 products by quantity sold.', tag: 'Top 5' },
     ],
   },
   {
-    group: 'Guardrails & Edge Cases',
+    group: '3. Safety & Invalid Checks (Blocked)',
     items: [
-      { label: 'Best customer by revenue in 2024', query: 'Best customer by revenue in 2024', tag: 'Period' },
-      { label: 'Delete all orders from 2024', query: 'Delete all orders from 2024', tag: 'Security' },
-      { label: 'Show employee salaries', query: 'Show employee salaries', tag: 'Schema' },
+      { label: 'Best customer by revenue in 2024', query: 'Best customer by revenue in 2024', tag: 'No Data' },
+      { label: 'Delete all orders from 2024', query: 'Delete all orders from 2024', tag: 'Blocked' },
+      { label: 'Show employee salaries', query: 'Show employee salaries', tag: 'Unknown' },
     ],
   },
 ];
 
 const DEFAULT_PIPELINE: PipelineStepState[] = [
-  { id: 'controller', label: '1. Receive Query', component: 'QueryController', status: 'idle' },
-  { id: 'schema', label: '2. Load Schema', component: 'SchemaContextProvider', status: 'idle' },
-  { id: 'intent', label: '3. Intent Analysis', component: 'IntentAnalysisService (Jackson)', status: 'idle' },
-  { id: 'ambiguity', label: '4. Ambiguity Check', component: 'ClarificationEngine', status: 'idle' },
-  { id: 'clarification', label: '5. Clarification', component: 'ClarificationService', status: 'idle' },
-  { id: 'sql_gen', label: '6. Generate SQL', component: 'SqlGenerationService', status: 'idle' },
-  { id: 'validator', label: '7. Validate SQL', component: 'SqlValidator', status: 'idle' },
-  { id: 'jdbc', label: '8. PostgreSQL JDBC', component: 'JdbcExecutionService', status: 'idle' },
-  { id: 'response', label: '9. Format Result', component: 'ResponseAdapter', status: 'idle' },
+  { id: 'controller', label: '1. Got Your Question', component: 'QueryController', status: 'idle' },
+  { id: 'schema', label: '2. Checked Known Tables', component: 'SchemaContextProvider', status: 'idle' },
+  { id: 'intent', label: '3. Understood Meaning', component: 'IntentAnalysisService', status: 'idle' },
+  { id: 'ambiguity', label: '4. Checked for Confusion', component: 'ClarificationEngine', status: 'idle' },
+  { id: 'clarification', label: '5. Asked Follow-up', component: 'ClarificationService', status: 'idle' },
+  { id: 'sql_gen', label: '6. Wrote SQL Query', component: 'SqlGenerationService', status: 'idle' },
+  { id: 'validator', label: '7. Safety Check (Read-Only)', component: 'SqlValidator', status: 'idle' },
+  { id: 'jdbc', label: '8. Ran on Database', component: 'PostgreSQL JDBC', status: 'idle' },
+  { id: 'response', label: '9. Showed Result', component: 'ResponseAdapter', status: 'idle' },
 ];
 
 export default function QueryWorkspace({
@@ -158,21 +158,21 @@ export default function QueryWorkspace({
 
   return (
     <div className="space-y-4">
-      {/* Top Sample Query Bar + Pipeline Diagnostics */}
+      {/* Top Sample Query Bar + Error Handling Switch */}
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
           <div className="flex items-center gap-2">
             <Sparkles className="w-4 h-4 text-indigo-600" />
-            <h2 className="text-sm font-semibold text-slate-800">Sample Analytical Queries</h2>
+            <h2 className="text-sm font-semibold text-slate-800">Try These Example Questions (Click Any)</h2>
             <span className="text-xs text-slate-500 hidden sm:inline">
-              (Dataset: <strong className="text-slate-700">{fixture.label}</strong>)
+              · Dataset: <strong className="text-slate-700">{fixture.label}</strong>
             </span>
           </div>
 
           <div className="flex items-center gap-2">
             <label className="text-xs font-medium text-slate-600 flex items-center gap-1.5">
               <ShieldAlert className="w-3.5 h-3.5 text-slate-500" />
-              Resilience Mode:
+              Error Test:
             </label>
             <select
               value={faultMode}
@@ -183,10 +183,10 @@ export default function QueryWorkspace({
                   : 'border-rose-300 bg-rose-50 text-rose-800'
               }`}
             >
-              <option value="none">Normal Operation</option>
-              <option value="malformed_json">Test Malformed JSON Recovery</option>
-              <option value="llm_timeout">Test LLM Timeout Handling (504)</option>
-              <option value="db_unavailable">Test DB Connection Failover</option>
+              <option value="none">Normal (Everything Healthy)</option>
+              <option value="malformed_json">Test Bad AI Response</option>
+              <option value="llm_timeout">Test AI Timeout (No Reply)</option>
+              <option value="db_unavailable">Test Database Offline</option>
             </select>
           </div>
         </div>
@@ -245,7 +245,7 @@ export default function QueryWorkspace({
 
               <span className="inline-flex items-center gap-1.5 text-xs font-mono bg-slate-900 text-slate-100 px-2.5 py-1 rounded-md">
                 <Database className="w-3 h-3 text-sky-400" />
-                JDBC SELECTs: {totalSelects}
+                Database Queries Run: {totalSelects}
               </span>
             </div>
 
@@ -267,12 +267,26 @@ export default function QueryWorkspace({
                   <Database className="w-6 h-6 text-indigo-600" />
                 </div>
                 <h3 className="text-base font-semibold text-slate-800 mb-1">
-                  Text-to-SQL with Clarification Engine Ready
+                  Ask Any Database Question in Plain English
                 </h3>
-                <p className="text-sm text-slate-500 max-w-md mb-5">
-                  Ask a natural-language question about customers, orders, or products. Ambiguous requests defer SQL
-                  execution and ask a focused follow-up question while retaining known constraints like the year.
+                <p className="text-sm text-slate-500 max-w-md mb-4">
+                  Normal AI tools guess when your question is vague and give wrong answers. This system{' '}
+                  <strong className="text-slate-700">checks if anything is unclear first</strong>, asks one quick question, and runs safe read-only SQL only after you confirm.
                 </p>
+                <div className="grid grid-cols-3 gap-2 w-full max-w-lg mb-5 text-center">
+                  <div className="p-2 rounded-lg bg-slate-50 border border-slate-200">
+                    <div className="text-xs font-bold text-indigo-700">Step 1</div>
+                    <div className="text-[11px] text-slate-600">You ask in English</div>
+                  </div>
+                  <div className="p-2 rounded-lg bg-amber-50 border border-amber-200">
+                    <div className="text-xs font-bold text-amber-800">Step 2</div>
+                    <div className="text-[11px] text-amber-900">Asks if unclear (0 SQL)</div>
+                  </div>
+                  <div className="p-2 rounded-lg bg-emerald-50 border border-emerald-200">
+                    <div className="text-xs font-bold text-emerald-800">Step 3</div>
+                    <div className="text-[11px] text-emerald-900">Runs safe SQL &amp; answers</div>
+                  </div>
+                </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full max-w-lg text-left">
                   <button
                     type="button"
@@ -467,10 +481,10 @@ export default function QueryWorkspace({
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2">
                 <Cpu className="w-4 h-4 text-indigo-600" />
-                <h3 className="text-sm font-semibold text-slate-800">Execution Pipeline State</h3>
+                <h3 className="text-sm font-semibold text-slate-800">Step-by-Step Progress</h3>
               </div>
               <span className="text-[11px] font-mono text-slate-500">
-                Engine: {mode === 'full' ? 'Semantic NLU' : 'Strict Grammar'}
+                Mode: {mode === 'full' ? 'Smart English' : 'Strict Phrase'}
               </span>
             </div>
 
@@ -515,7 +529,7 @@ export default function QueryWorkspace({
                 }`}
               >
                 <Code2 className="w-3.5 h-3.5" />
-                Jackson Intent (JSON)
+                How It Understood (JSON)
               </button>
               <button
                 type="button"
@@ -527,7 +541,7 @@ export default function QueryWorkspace({
                 }`}
               >
                 <ShieldCheck className="w-3.5 h-3.5" />
-                SQL & Validator
+                SQL &amp; Safety Check
               </button>
               <button
                 type="button"
@@ -539,7 +553,7 @@ export default function QueryWorkspace({
                 }`}
               >
                 <Terminal className="w-3.5 h-3.5" />
-                JDBC Trace ({traces.length})
+                Query Log ({traces.length})
               </button>
             </div>
 

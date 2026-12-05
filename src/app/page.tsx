@@ -98,10 +98,10 @@ export default function HomePage() {
   };
 
   const navItems: Array<{ id: ActiveTab; label: string; icon: React.ReactNode }> = [
-    { id: 'workspace', label: 'Query Workspace', icon: <MessageSquareCode className="w-4 h-4" /> },
-    { id: 'database', label: 'Schema & Data', icon: <Database className="w-4 h-4" /> },
-    { id: 'evaluation', label: 'Test Suite & Benchmarks', icon: <FlaskConical className="w-4 h-4" /> },
-    { id: 'architecture', label: 'System Architecture', icon: <Layers className="w-4 h-4" /> },
+    { id: 'workspace', label: 'Ask Questions', icon: <MessageSquareCode className="w-4 h-4" /> },
+    { id: 'database', label: 'Tables & Data', icon: <Database className="w-4 h-4" /> },
+    { id: 'evaluation', label: 'Tests & Accuracy', icon: <FlaskConical className="w-4 h-4" /> },
+    { id: 'architecture', label: 'How It Works & Code', icon: <Layers className="w-4 h-4" /> },
   ];
 
   return (
@@ -125,7 +125,7 @@ export default function HomePage() {
                 </span>
               </div>
               <p className="text-[11px] text-slate-400">
-                Java 21 · Spring Boot 3.3 · PostgreSQL 16 · Jackson Intent Engine
+                Ask database questions in plain English — clarifies confusion before running safe SQL
               </p>
             </div>
           </div>
@@ -140,7 +140,7 @@ export default function HomePage() {
                   mode === 'full' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'
                 }`}
               >
-                Semantic NLU Mode
+                Smart English Mode
               </button>
               <button
                 type="button"
@@ -149,13 +149,13 @@ export default function HomePage() {
                   mode === 'strict_poc' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'
                 }`}
               >
-                Strict Grammar Mode
+                Strict Phrase Mode
               </button>
             </div>
 
             <div className="hidden md:flex items-center gap-1.5 text-[11px] font-mono bg-slate-900 border border-slate-800 px-2.5 py-1.5 rounded-lg text-slate-300">
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-              <span>JDBC: Read-Only</span>
+              <span>Read-Only Safe SQL</span>
             </div>
           </div>
         </div>
