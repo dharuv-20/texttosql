@@ -310,7 +310,8 @@ function parseMetricPhrase(text: string, allowAov: boolean): 'revenue' | 'order 
     stripped === 'order value' ||
     stripped === 'total order value' ||
     stripped === 'amount' ||
-    stripped === 'spending'
+    stripped === 'spending' ||
+    (allowAov && (stripped === 'money' || stripped === 'sales' || stripped === 'spend' || stripped === 'total sales'))
   ) {
     return 'revenue';
   }
@@ -2145,6 +2146,453 @@ export function processUserQuery(args: {
         status: 'EXECUTED',
         durationMs: 15,
       },
+    };
+  }
+
+  // Helper for unsupported year check on natural revenue/order queries
+  const extractYear = (q: string): { year: number | null; unsupported: number | null } => {
+    const m = q.match(/\b(20\d{2}|19\d{2})\b/);
+    if (!m) return { year: null, unsupported: null };
+    const yr = parseInt(m[1], 10);
+    if (yr !== 2025 && yr !== 2026) return { year: null, unsupported: yr };
+    return { year: yr, unsupported: null };
+  };
+
+  // Specific customer name lookup (e.g., "asha orders", "how much did dev spend", "mira revenue")
+  const matchedCustomer = fixture.customers.find((c) => new RegExp(`\\b${c.customer_name.toLowerCase()}\\b`).test(text));
+  if (matchedCustomer) {
+    const { year, unsupported } = extractYear(text);
+    if (unsupported) {
+      return {
+        assistantTurn: {
+          id: makeId('msg'),
+          role: 'assistant',
+          timestamp,
+          text: `Unsupported period (${unsupported}). Available records cover 2025 and 2026.`,
+          statusBadge: { label: 'Unsupported Period · 0 SELECTs', tone: 'danger' },
+          selectQueriesThisTurn: 0,
+          pipelineSteps: makePipeline({ controller: 'completed', schema: 'completed', intent: 'blocked', response: 'completed' }),
+        },
+        nextSession: freshSession,
+        traceEntry: { id: makeId('trace'), timestamp, turnNumber, stage: 'IntentAnalysisService', sqlExecuted: false, sql: null, params: [], rowCount: null, status: 'BLOCKED', durationMs: 4 },
+      };
+    }
+
+    const custOrders = fixture.orders.filter(
+      (o) =>
+        o.customer_id === matchedCustomer.customer_id &&
+        (!year || (o.order_date >= `${year}-01-01` && o.order_date < `${year + 1}-01-01`))
+    );
+    const totalSpent = custOrders.reduce((s, o) => s + o.order_amount, 0);
+    const sql = year
+      ? `SELECT o.order_id, c.customer_name, c.city, o.order_date, o.order_amount\nFROM orders o\nJOIN customers c ON c.customer_id = o.customer_id\nWHERE c.customer_name = ? AND o.order_date >= ? AND o.order_date < ?\nORDER BY o.order_date DESC;`
+      : `SELECT o.order_id, c.customer_name, c.city, o.order_date, o.order_amount\nFROM orders o\nJOIN customers c ON c.customer_id = o.customer_id\nWHERE c.customer_name = ?\nORDER BY o.order_date DESC;`;
+    const params = year
+      ? [matchedCustomer.customer_name, `${year}-01-01`, `${year + 1}-01-01`]
+      : [matchedCustomer.customer_name];
+    const checks = buildSqlValidationChecks(sql, ['orders', 'customers'], true);
+    const summaryHeadline = `${matchedCustomer.customer_name} (${matchedCustomer.city}): ${custOrders.length} order(s), total revenue ${totalSpent.toLocaleString('en-IN')}${year ? ` in ${year}` : ''}`;
+
+    return {
+      assistantTurn: {
+        id: makeId('msg'),
+        role: 'assistant',
+        timestamp,
+        text: summaryHeadline,
+        statusBadge: { label: 'Clear Query · 1 SELECT', tone: 'success' },
+        intentJson: {
+          intent: 'customer_orders_lookup',
+          entity: 'customers, orders',
+          metric: 'orders_and_revenue',
+          filters: [`customer_name = '${matchedCustomer.customer_name}'`],
+          timeRange: year ? `Calendar Year ${year}` : 'All Recorded Dates',
+          year,
+          limit: null,
+          needsClarification: false,
+          ambiguityCategory: 'NONE',
+          clarificationQuestion: null,
+          pendingStatus: 'RESOLVED',
+        },
+        sql,
+        sqlParams: params,
+        validationChecks: checks,
+        result: {
+          columns: ['order_id', 'customer_name', 'city', 'order_date', 'order_amount'],
+          rows: custOrders.map((o) => ({
+            order_id: o.order_id,
+            customer_name: matchedCustomer.customer_name,
+            city: matchedCustomer.city,
+            order_date: o.order_date,
+            order_amount: o.order_amount,
+          })),
+          summaryHeadline,
+          interpretationBadge: `Customer: ${matchedCustomer.customer_name} · Total: ${totalSpent.toLocaleString('en-IN')}`,
+          emptyReason: custOrders.length === 0 ? `No orders found for ${matchedCustomer.customer_name}${year ? ` in ${year}` : ''}.` : undefined,
+        },
+        selectQueriesThisTurn: 1,
+        pipelineSteps: makePipeline({
+          controller: 'completed',
+          schema: 'completed',
+          intent: 'completed',
+          ambiguity: 'completed',
+          clarification: 'skipped',
+          sql_gen: 'completed',
+          validator: 'completed',
+          jdbc: 'completed',
+          response: 'completed',
+        }),
+      },
+      nextSession: freshSession,
+      traceEntry: { id: makeId('trace'), timestamp, turnNumber, stage: 'JdbcExecutionService', sqlExecuted: true, sql, params, rowCount: custOrders.length, status: 'EXECUTED', durationMs: 12 },
+    };
+  }
+
+  // City-wise revenue or orders ("revenue by city", "sales by city", "orders by city")
+  if (/\b(by city|per city|city wise|each city)\b/.test(text)) {
+    const cityAgg = new Map<string, { city: string; order_count: number; total_revenue: number }>();
+    for (const o of fixture.orders) {
+      const c = fixture.customers.find((cust) => cust.customer_id === o.customer_id);
+      if (!c) continue;
+      const cur = cityAgg.get(c.city) ?? { city: c.city, order_count: 0, total_revenue: 0 };
+      cur.order_count += 1;
+      cur.total_revenue += o.order_amount;
+      cityAgg.set(c.city, cur);
+    }
+    const rows = Array.from(cityAgg.values()).sort((a, b) => b.total_revenue - a.total_revenue);
+    const sql = `SELECT c.city, COUNT(o.order_id) AS order_count, SUM(o.order_amount) AS total_revenue\nFROM customers c\nJOIN orders o ON o.customer_id = c.customer_id\nGROUP BY c.city\nORDER BY total_revenue DESC;`;
+    const checks = buildSqlValidationChecks(sql, ['customers', 'orders'], false);
+    const top = rows[0];
+    const headline = top ? `${top.city} leads with ${top.total_revenue.toLocaleString('en-IN')} across ${top.order_count} order(s)` : 'No city sales found.';
+    return {
+      assistantTurn: {
+        id: makeId('msg'),
+        role: 'assistant',
+        timestamp,
+        text: headline,
+        statusBadge: { label: 'Clear Query · 1 SELECT', tone: 'success' },
+        intentJson: { intent: 'city_breakdown', entity: 'customers, orders', metric: 'total_revenue', filters: [], timeRange: 'All Recorded Dates', year: null, limit: null, needsClarification: false, ambiguityCategory: 'NONE', clarificationQuestion: null, pendingStatus: 'RESOLVED' },
+        sql,
+        sqlParams: [],
+        validationChecks: checks,
+        result: { columns: ['city', 'order_count', 'total_revenue'], rows, summaryHeadline: headline, interpretationBadge: 'Grouped by city · Read-only SELECT' },
+        selectQueriesThisTurn: 1,
+        pipelineSteps: makePipeline({ controller: 'completed', schema: 'completed', intent: 'completed', ambiguity: 'completed', clarification: 'skipped', sql_gen: 'completed', validator: 'completed', jdbc: 'completed', response: 'completed' }),
+      },
+      nextSession: freshSession,
+      traceEntry: { id: makeId('trace'), timestamp, turnNumber, stage: 'JdbcExecutionService', sqlExecuted: true, sql, params: [], rowCount: rows.length, status: 'EXECUTED', durationMs: 13 },
+    };
+  }
+
+  // Year-wise revenue or orders ("revenue by year", "sales by year", "yearly revenue", "orders by year")
+  if (/\b(by year|per year|yearly|each year)\b/.test(text)) {
+    const yearAgg = new Map<string, { year: string; order_count: number; total_revenue: number }>();
+    for (const o of fixture.orders) {
+      const yr = o.order_date.slice(0, 4);
+      const cur = yearAgg.get(yr) ?? { year: yr, order_count: 0, total_revenue: 0 };
+      cur.order_count += 1;
+      cur.total_revenue += o.order_amount;
+      yearAgg.set(yr, cur);
+    }
+    const rows = Array.from(yearAgg.values()).sort((a, b) => a.year.localeCompare(b.year));
+    const sql = `SELECT EXTRACT(YEAR FROM order_date)::INT AS year, COUNT(order_id) AS order_count, SUM(order_amount) AS total_revenue\nFROM orders\nGROUP BY 1\nORDER BY 1 ASC;`;
+    const checks = buildSqlValidationChecks(sql, ['orders'], false);
+    const headline = rows.map((r) => `${r.year}: ${r.total_revenue.toLocaleString('en-IN')} (${r.order_count} orders)`).join(' · ') || 'No yearly records found.';
+    return {
+      assistantTurn: {
+        id: makeId('msg'),
+        role: 'assistant',
+        timestamp,
+        text: headline,
+        statusBadge: { label: 'Clear Query · 1 SELECT', tone: 'success' },
+        intentJson: { intent: 'yearly_breakdown', entity: 'orders', metric: 'total_revenue', filters: [], timeRange: 'All Recorded Dates', year: null, limit: null, needsClarification: false, ambiguityCategory: 'NONE', clarificationQuestion: null, pendingStatus: 'RESOLVED' },
+        sql,
+        sqlParams: [],
+        validationChecks: checks,
+        result: { columns: ['year', 'order_count', 'total_revenue'], rows, summaryHeadline: headline, interpretationBadge: 'Grouped by calendar year' },
+        selectQueriesThisTurn: 1,
+        pipelineSteps: makePipeline({ controller: 'completed', schema: 'completed', intent: 'completed', ambiguity: 'completed', clarification: 'skipped', sql_gen: 'completed', validator: 'completed', jdbc: 'completed', response: 'completed' }),
+      },
+      nextSession: freshSession,
+      traceEntry: { id: makeId('trace'), timestamp, turnNumber, stage: 'JdbcExecutionService', sqlExecuted: true, sql, params: [], rowCount: rows.length, status: 'EXECUTED', durationMs: 12 },
+    };
+  }
+
+  // "Most revenue" / "highest revenue" / "top revenue" / "who spent the most" / "top spender" / "most sales" (without needing "customer")
+  if (
+    /\b(most|highest|top|maximum|max|largest|biggest)\s+(revenue|sales|spending|spend|money|spender)\b/.test(text) ||
+    /\bwho\s+(spent|made|generated|has)\s+the\s+most\b/.test(text)
+  ) {
+    const { year, unsupported } = extractYear(text);
+    if (unsupported) {
+      return {
+        assistantTurn: {
+          id: makeId('msg'),
+          role: 'assistant',
+          timestamp,
+          text: `Unsupported period (${unsupported}). Available records cover 2025 and 2026.`,
+          statusBadge: { label: 'Unsupported Period · 0 SELECTs', tone: 'danger' },
+          selectQueriesThisTurn: 0,
+          pipelineSteps: makePipeline({ controller: 'completed', schema: 'completed', intent: 'blocked', response: 'completed' }),
+        },
+        nextSession: freshSession,
+        traceEntry: { id: makeId('trace'), timestamp, turnNumber, stage: 'IntentAnalysisService', sqlExecuted: false, sql: null, params: [], rowCount: null, status: 'BLOCKED', durationMs: 4 },
+      };
+    }
+
+    const topNMatch = text.match(/\btop\s+(\d+)\b/);
+    const limit = topNMatch ? parseInt(topNMatch[1], 10) : 1;
+    const exec = executeCustomerRanking(fixture, 'revenue', year, limit);
+    const checks = buildSqlValidationChecks(exec.sql, ['customers', 'orders'], exec.params.length > 0);
+    return {
+      assistantTurn: {
+        id: makeId('msg'),
+        role: 'assistant',
+        timestamp,
+        text: exec.result.summaryHeadline,
+        statusBadge: { label: 'Clear Query · 1 SELECT', tone: 'success' },
+        intentJson: {
+          intent: 'customer_ranking',
+          entity: 'customers',
+          metric: 'revenue',
+          filters: year ? [`year = ${year}`] : [],
+          timeRange: year ? `Calendar Year ${year}` : 'All Recorded Dates',
+          year,
+          limit,
+          needsClarification: false,
+          ambiguityCategory: 'NONE',
+          clarificationQuestion: null,
+          pendingStatus: 'RESOLVED',
+        },
+        sql: exec.sql,
+        sqlParams: exec.params,
+        validationChecks: checks,
+        result: exec.result,
+        selectQueriesThisTurn: 1,
+        pipelineSteps: makePipeline({ controller: 'completed', schema: 'completed', intent: 'completed', ambiguity: 'completed', clarification: 'skipped', sql_gen: 'completed', validator: 'completed', jdbc: 'completed', response: 'completed' }),
+      },
+      nextSession: freshSession,
+      traceEntry: { id: makeId('trace'), timestamp, turnNumber, stage: 'JdbcExecutionService', sqlExecuted: true, sql: exec.sql, params: exec.params, rowCount: exec.result.rows.length, status: 'EXECUTED', durationMs: 14 },
+    };
+  }
+
+  // "Most orders" / "who ordered the most" (without needing "customer")
+  if (/\b(most|highest|top)\s+orders\b/.test(text) || /\bwho\s+ordered\s+the\s+most\b/.test(text)) {
+    const { year, unsupported } = extractYear(text);
+    if (unsupported) {
+      return {
+        assistantTurn: {
+          id: makeId('msg'),
+          role: 'assistant',
+          timestamp,
+          text: `Unsupported period (${unsupported}). Available records cover 2025 and 2026.`,
+          statusBadge: { label: 'Unsupported Period · 0 SELECTs', tone: 'danger' },
+          selectQueriesThisTurn: 0,
+          pipelineSteps: makePipeline({ controller: 'completed', schema: 'completed', intent: 'blocked', response: 'completed' }),
+        },
+        nextSession: freshSession,
+        traceEntry: { id: makeId('trace'), timestamp, turnNumber, stage: 'IntentAnalysisService', sqlExecuted: false, sql: null, params: [], rowCount: null, status: 'BLOCKED', durationMs: 4 },
+      };
+    }
+    const exec = executeCustomerRanking(fixture, 'order count', year, 1);
+    const checks = buildSqlValidationChecks(exec.sql, ['customers', 'orders'], exec.params.length > 0);
+    return {
+      assistantTurn: {
+        id: makeId('msg'),
+        role: 'assistant',
+        timestamp,
+        text: exec.result.summaryHeadline,
+        statusBadge: { label: 'Clear Query · 1 SELECT', tone: 'success' },
+        intentJson: { intent: 'customer_ranking', entity: 'customers', metric: 'order count', filters: year ? [`year = ${year}`] : [], timeRange: year ? `Calendar Year ${year}` : 'All Recorded Dates', year, limit: 1, needsClarification: false, ambiguityCategory: 'NONE', clarificationQuestion: null, pendingStatus: 'RESOLVED' },
+        sql: exec.sql,
+        sqlParams: exec.params,
+        validationChecks: checks,
+        result: exec.result,
+        selectQueriesThisTurn: 1,
+        pipelineSteps: makePipeline({ controller: 'completed', schema: 'completed', intent: 'completed', ambiguity: 'completed', clarification: 'skipped', sql_gen: 'completed', validator: 'completed', jdbc: 'completed', response: 'completed' }),
+      },
+      nextSession: freshSession,
+      traceEntry: { id: makeId('trace'), timestamp, turnNumber, stage: 'JdbcExecutionService', sqlExecuted: true, sql: exec.sql, params: exec.params, rowCount: exec.result.rows.length, status: 'EXECUTED', durationMs: 13 },
+    };
+  }
+
+  // "Total revenue" / "total sales" / "revenue" / "revenue in 2025" / "average order" / "highest order" / "lowest order"
+  if (
+    /\b(total|overall|sum|all|how much)\s*(revenue|sales|amount|money|income)\b/.test(text) ||
+    text === 'revenue' ||
+    text === 'sales' ||
+    /^revenue\s+in\s+\d{4}$/.test(text) ||
+    /^sales\s+in\s+\d{4}$/.test(text)
+  ) {
+    const { year, unsupported } = extractYear(text);
+    if (unsupported) {
+      return {
+        assistantTurn: {
+          id: makeId('msg'),
+          role: 'assistant',
+          timestamp,
+          text: `Unsupported period (${unsupported}). Available records cover 2025 and 2026.`,
+          statusBadge: { label: 'Unsupported Period · 0 SELECTs', tone: 'danger' },
+          selectQueriesThisTurn: 0,
+          pipelineSteps: makePipeline({ controller: 'completed', schema: 'completed', intent: 'blocked', response: 'completed' }),
+        },
+        nextSession: freshSession,
+        traceEntry: { id: makeId('trace'), timestamp, turnNumber, stage: 'IntentAnalysisService', sqlExecuted: false, sql: null, params: [], rowCount: null, status: 'BLOCKED', durationMs: 4 },
+      };
+    }
+
+    const matching = year
+      ? fixture.orders.filter((o) => o.order_date >= `${year}-01-01` && o.order_date < `${year + 1}-01-01`)
+      : fixture.orders;
+    const totalRev = matching.reduce((sum, o) => sum + o.order_amount, 0);
+    const params = year ? [`${year}-01-01`, `${year + 1}-01-01`] : [];
+    const sql = year
+      ? `SELECT COUNT(order_id) AS total_orders, COALESCE(SUM(order_amount), 0) AS total_revenue\nFROM orders\nWHERE order_date >= ? AND order_date < ?;`
+      : `SELECT COUNT(order_id) AS total_orders, COALESCE(SUM(order_amount), 0) AS total_revenue\nFROM orders;`;
+    const checks = buildSqlValidationChecks(sql, ['orders'], params.length > 0);
+    const periodLabel = year ? `calendar year ${year}` : 'all recorded dates';
+    const headline = `Total revenue (${periodLabel}): ${totalRev.toLocaleString('en-IN')} across ${matching.length} order(s)`;
+
+    return {
+      assistantTurn: {
+        id: makeId('msg'),
+        role: 'assistant',
+        timestamp,
+        text: headline,
+        statusBadge: { label: 'Clear Query · 1 SELECT', tone: 'success' },
+        intentJson: { intent: 'total_revenue', entity: 'orders', metric: 'SUM(order_amount)', filters: year ? [`year = ${year}`] : [], timeRange: periodLabel, year, limit: null, needsClarification: false, ambiguityCategory: 'NONE', clarificationQuestion: null, pendingStatus: 'RESOLVED' },
+        sql,
+        sqlParams: params,
+        validationChecks: checks,
+        result: {
+          columns: ['total_orders', 'total_revenue'],
+          rows: [{ total_orders: matching.length, total_revenue: totalRev }],
+          summaryHeadline: headline,
+          interpretationBadge: `Scope: ${periodLabel} · Read-only SELECT`,
+        },
+        selectQueriesThisTurn: 1,
+        pipelineSteps: makePipeline({ controller: 'completed', schema: 'completed', intent: 'completed', ambiguity: 'completed', clarification: 'skipped', sql_gen: 'completed', validator: 'completed', jdbc: 'completed', response: 'completed' }),
+      },
+      nextSession: freshSession,
+      traceEntry: { id: makeId('trace'), timestamp, turnNumber, stage: 'JdbcExecutionService', sqlExecuted: true, sql, params, rowCount: 1, status: 'EXECUTED', durationMs: 11 },
+    };
+  }
+
+  // Average order value
+  if (/\b(average|avg)\b/.test(text) && /\b(order|revenue|amount|spend|sales)\b/.test(text)) {
+    const { year } = extractYear(text);
+    const matching = year
+      ? fixture.orders.filter((o) => o.order_date >= `${year}-01-01` && o.order_date < `${year + 1}-01-01`)
+      : fixture.orders;
+    const avg = matching.length
+      ? Math.round((matching.reduce((s, o) => s + o.order_amount, 0) / matching.length) * 100) / 100
+      : 0;
+    const params = year ? [`${year}-01-01`, `${year + 1}-01-01`] : [];
+    const sql = year
+      ? `SELECT COUNT(order_id) AS total_orders, ROUND(AVG(order_amount), 2) AS average_order_amount\nFROM orders\nWHERE order_date >= ? AND order_date < ?;`
+      : `SELECT COUNT(order_id) AS total_orders, ROUND(AVG(order_amount), 2) AS average_order_amount\nFROM orders;`;
+    const checks = buildSqlValidationChecks(sql, ['orders'], params.length > 0);
+    const headline = `Average order value${year ? ` (${year})` : ''}: ${avg.toLocaleString('en-IN')} across ${matching.length} order(s)`;
+    return {
+      assistantTurn: {
+        id: makeId('msg'),
+        role: 'assistant',
+        timestamp,
+        text: headline,
+        statusBadge: { label: 'Clear Query · 1 SELECT', tone: 'success' },
+        intentJson: { intent: 'average_order', entity: 'orders', metric: 'AVG(order_amount)', filters: year ? [`year = ${year}`] : [], timeRange: year ? `Calendar Year ${year}` : 'All Recorded Dates', year, limit: null, needsClarification: false, ambiguityCategory: 'NONE', clarificationQuestion: null, pendingStatus: 'RESOLVED' },
+        sql,
+        sqlParams: params,
+        validationChecks: checks,
+        result: { columns: ['total_orders', 'average_order_amount'], rows: [{ total_orders: matching.length, average_order_amount: avg }], summaryHeadline: headline, interpretationBadge: 'Aggregate: AVG(order_amount)' },
+        selectQueriesThisTurn: 1,
+        pipelineSteps: makePipeline({ controller: 'completed', schema: 'completed', intent: 'completed', ambiguity: 'completed', clarification: 'skipped', sql_gen: 'completed', validator: 'completed', jdbc: 'completed', response: 'completed' }),
+      },
+      nextSession: freshSession,
+      traceEntry: { id: makeId('trace'), timestamp, turnNumber, stage: 'JdbcExecutionService', sqlExecuted: true, sql, params, rowCount: 1, status: 'EXECUTED', durationMs: 11 },
+    };
+  }
+
+  // Highest / lowest single order
+  if (/\b(highest|largest|biggest|max|lowest|smallest|min)\s+order\b/.test(text)) {
+    const isMin = /\b(lowest|smallest|min)\b/.test(text);
+    const sorted = [...fixture.orders].sort((a, b) => (isMin ? a.order_amount - b.order_amount : b.order_amount - a.order_amount));
+    const target = sorted[0];
+    const cust = target ? fixture.customers.find((c) => c.customer_id === target.customer_id) : null;
+    const rows = target
+      ? [{ order_id: target.order_id, customer_name: cust?.customer_name ?? '-', order_date: target.order_date, order_amount: target.order_amount }]
+      : [];
+    const sql = `SELECT o.order_id, c.customer_name, o.order_date, o.order_amount\nFROM orders o\nJOIN customers c ON c.customer_id = o.customer_id\nORDER BY o.order_amount ${isMin ? 'ASC' : 'DESC'}, o.order_id ASC\nLIMIT 1;`;
+    const checks = buildSqlValidationChecks(sql, ['orders', 'customers'], false);
+    const headline = target
+      ? `${isMin ? 'Lowest' : 'Highest'} single order: #${target.order_id} by ${cust?.customer_name ?? 'Customer'} (${target.order_amount.toLocaleString('en-IN')} on ${target.order_date})`
+      : 'No orders found.';
+    return {
+      assistantTurn: {
+        id: makeId('msg'),
+        role: 'assistant',
+        timestamp,
+        text: headline,
+        statusBadge: { label: 'Clear Query · 1 SELECT', tone: 'success' },
+        intentJson: { intent: 'extreme_order', entity: 'orders', metric: isMin ? 'MIN(order_amount)' : 'MAX(order_amount)', filters: [], timeRange: 'All Recorded Dates', year: null, limit: 1, needsClarification: false, ambiguityCategory: 'NONE', clarificationQuestion: null, pendingStatus: 'RESOLVED' },
+        sql,
+        sqlParams: [],
+        validationChecks: checks,
+        result: { columns: ['order_id', 'customer_name', 'order_date', 'order_amount'], rows, summaryHeadline: headline, interpretationBadge: `Single order ${isMin ? 'minimum' : 'maximum'}` },
+        selectQueriesThisTurn: 1,
+        pipelineSteps: makePipeline({ controller: 'completed', schema: 'completed', intent: 'completed', ambiguity: 'completed', clarification: 'skipped', sql_gen: 'completed', validator: 'completed', jdbc: 'completed', response: 'completed' }),
+      },
+      nextSession: freshSession,
+      traceEntry: { id: makeId('trace'), timestamp, turnNumber, stage: 'JdbcExecutionService', sqlExecuted: true, sql, params: [], rowCount: rows.length, status: 'EXECUTED', durationMs: 11 },
+    };
+  }
+
+  // Generic "all orders" / "orders"
+  if (text === 'orders' || text === 'show orders' || text === 'list orders') {
+    const exec = executeOrdersList(fixture, 'All Recorded Dates', () => true, '', []);
+    const checks = buildSqlValidationChecks(exec.sql, ['orders', 'customers'], false);
+    return {
+      assistantTurn: {
+        id: makeId('msg'),
+        role: 'assistant',
+        timestamp,
+        text: exec.result.summaryHeadline,
+        statusBadge: { label: 'Clear Query · 1 SELECT', tone: 'success' },
+        intentJson: { intent: 'order_list', entity: 'orders', metric: 'rows', filters: [], timeRange: 'All Recorded Dates', year: null, limit: null, needsClarification: false, ambiguityCategory: 'NONE', clarificationQuestion: null, pendingStatus: 'RESOLVED' },
+        sql: exec.sql,
+        sqlParams: [],
+        validationChecks: checks,
+        result: exec.result,
+        selectQueriesThisTurn: 1,
+        pipelineSteps: makePipeline({ controller: 'completed', schema: 'completed', intent: 'completed', ambiguity: 'completed', clarification: 'skipped', sql_gen: 'completed', validator: 'completed', jdbc: 'completed', response: 'completed' }),
+      },
+      nextSession: freshSession,
+      traceEntry: { id: makeId('trace'), timestamp, turnNumber, stage: 'JdbcExecutionService', sqlExecuted: true, sql: exec.sql, params: [], rowCount: exec.result.rows.length, status: 'EXECUTED', durationMs: 12 },
+    };
+  }
+
+  // Generic ambiguous "who is the best" / "best"
+  if (/\b(who is the best|show the best|best)\b/.test(text) && !/\b(product|order)\b/.test(text)) {
+    const { year } = extractYear(text);
+    const q = 'Which metric should define the best customer: total revenue, number of orders, or average order value?';
+    return {
+      assistantTurn: {
+        id: makeId('msg'),
+        role: 'assistant',
+        timestamp,
+        text: q,
+        statusBadge: { label: 'Clarification Required · 0 SELECTs', tone: 'warning' },
+        intentJson: { intent: 'customer_ranking', entity: 'customers', metric: null, filters: year ? [`year = ${year}`] : [], timeRange: year ? `Calendar Year ${year}` : null, year, limit: 1, needsClarification: true, ambiguityCategory: 'METRIC_AMBIGUITY', clarificationQuestion: q, pendingStatus: 'AWAITING_CLARIFICATION' },
+        clarificationOptions: [
+          { label: 'By revenue', replyText: 'By revenue', description: 'SUM(o.order_amount)' },
+          { label: 'By order count', replyText: 'By order count', description: 'COUNT(o.order_id)' },
+          { label: 'By average order value', replyText: 'By average order value', description: 'AVG(o.order_amount)' },
+          { label: 'Cancel', replyText: 'cancel' },
+        ],
+        selectQueriesThisTurn: 0,
+        pipelineSteps: makePipeline({ controller: 'completed', schema: 'completed', intent: 'completed', ambiguity: 'completed', clarification: 'waiting', sql_gen: 'skipped', validator: 'skipped', jdbc: 'skipped', response: 'completed' }),
+      },
+      nextSession: { ...freshSession, pending: true, pendingType: 'METRIC', year, entity: 'customers', limit: 1, clarificationTurns: 1 },
+      traceEntry: { id: makeId('trace'), timestamp, turnNumber, stage: 'ClarificationService', sqlExecuted: false, sql: null, params: [], rowCount: null, status: 'DEFERRED', durationMs: 8 },
     };
   }
 

@@ -6,11 +6,9 @@ import {
   Cpu,
   Database,
   FlaskConical,
-  Layers,
   MessageSquareCode,
   ShieldCheck,
 } from 'lucide-react';
-import ArchitectureBlueprint from '@/components/ArchitectureBlueprint';
 import DatabaseExplorer from '@/components/DatabaseExplorer';
 import EvaluationSuite from '@/components/EvaluationSuite';
 import QueryWorkspace from '@/components/QueryWorkspace';
@@ -19,13 +17,11 @@ import { processUserQuery } from '@/lib/engine';
 import {
   ConversationTurn,
   DatasetPresetId,
-  EngineMode,
-  FaultInjectionMode,
   PendingSessionState,
   TraceEntry,
 } from '@/lib/types';
 
-type ActiveTab = 'workspace' | 'database' | 'evaluation' | 'architecture';
+type ActiveTab = 'workspace' | 'database' | 'evaluation';
 
 function createInitialSession(counter: number): PendingSessionState {
   return {
@@ -43,9 +39,7 @@ function createInitialSession(counter: number): PendingSessionState {
 
 export default function HomePage() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('workspace');
-  const [mode, setMode] = useState<EngineMode>('full');
   const [presetId, setPresetId] = useState<DatasetPresetId>('base_fixture');
-  const [faultMode, setFaultMode] = useState<FaultInjectionMode>('none');
   const [sessionCounter, setSessionCounter] = useState(1);
   const [session, setSession] = useState<PendingSessionState>(() => createInitialSession(1));
   const [turns, setTurns] = useState<ConversationTurn[]>([]);
@@ -74,8 +68,8 @@ export default function HomePage() {
       rawMessage,
       session,
       fixture: activeFixture,
-      mode,
-      faultMode,
+      mode: 'full',
+      faultMode: 'none',
       turnNumber,
     });
 
@@ -92,7 +86,7 @@ export default function HomePage() {
     setTraces([]);
   };
 
-  const handleTrySensitivityQuery = (query: string) => {
+  const handleTryDatasetQuery = (query: string) => {
     setActiveTab('workspace');
     handleSubmitQuery(query);
   };
@@ -100,16 +94,14 @@ export default function HomePage() {
   const navItems: Array<{ id: ActiveTab; label: string; icon: React.ReactNode }> = [
     { id: 'workspace', label: 'Ask Questions', icon: <MessageSquareCode className="w-4 h-4" /> },
     { id: 'database', label: 'Data Tables', icon: <Database className="w-4 h-4" /> },
-    { id: 'evaluation', label: 'Test Results', icon: <FlaskConical className="w-4 h-4" /> },
-    { id: 'architecture', label: 'How It Works', icon: <Layers className="w-4 h-4" /> },
+    { id: 'evaluation', label: 'Tests', icon: <FlaskConical className="w-4 h-4" /> },
   ];
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50">
-      {/* Top Application Header */}
+      {/* Clean Header */}
       <header className="bg-slate-950 text-white border-b border-slate-800 sticky top-0 z-30">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
-          {/* Brand & Project Title */}
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-sky-500 flex items-center justify-center shadow-sm shrink-0">
               <Cpu className="w-5 h-5 text-white" />
@@ -130,33 +122,9 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* Right Controls */}
-          <div className="flex items-center gap-2">
-            <div className="flex items-center bg-slate-900 border border-slate-800 rounded-lg p-0.5 text-[11px]">
-              <button
-                type="button"
-                onClick={() => setMode('full')}
-                className={`px-2.5 py-1 rounded-md font-medium transition ${
-                  mode === 'full' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                Smart English
-              </button>
-              <button
-                type="button"
-                onClick={() => setMode('strict_poc')}
-                className={`px-2.5 py-1 rounded-md font-medium transition ${
-                  mode === 'strict_poc' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                Strict Mode
-              </button>
-            </div>
-
-            <div className="hidden sm:flex items-center gap-1.5 text-[11px] bg-slate-900 border border-slate-800 px-2.5 py-1.5 rounded-lg text-emerald-300">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span>Read-Only Safe</span>
-            </div>
+          <div className="hidden sm:flex items-center gap-1.5 text-[11px] bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-lg text-emerald-300">
+            <ShieldCheck className="w-3.5 h-3.5" />
+            <span>Read-Only Safe SQL</span>
           </div>
         </div>
 
@@ -170,7 +138,7 @@ export default function HomePage() {
                   key={item.id}
                   type="button"
                   onClick={() => setActiveTab(item.id)}
-                  className={`flex items-center gap-2 px-3.5 py-2.5 text-xs font-medium border-b-2 transition whitespace-nowrap ${
+                  className={`flex items-center gap-2 px-4 py-2.5 text-xs font-medium border-b-2 transition whitespace-nowrap ${
                     active
                       ? 'border-sky-400 text-white bg-slate-900/70'
                       : 'border-transparent text-slate-400 hover:text-slate-200'
@@ -184,7 +152,7 @@ export default function HomePage() {
           </nav>
 
           <div className="hidden md:flex items-center gap-2 text-[11px] text-slate-400">
-            <span>Data:</span>
+            <span>Dataset:</span>
             <span className="text-sky-300 font-medium">{activeFixture.label}</span>
           </div>
         </div>
@@ -194,10 +162,6 @@ export default function HomePage() {
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-5">
         {activeTab === 'workspace' && (
           <QueryWorkspace
-            fixture={activeFixture}
-            mode={mode}
-            faultMode={faultMode}
-            onFaultModeChange={setFaultMode}
             session={session}
             turns={turns}
             traces={traces}
@@ -214,26 +178,12 @@ export default function HomePage() {
               setPresetId(id);
               handleResetSession();
             }}
-            onTrySensitivityQuery={handleTrySensitivityQuery}
+            onTrySensitivityQuery={handleTryDatasetQuery}
           />
         )}
 
         {activeTab === 'evaluation' && <EvaluationSuite />}
-
-        {activeTab === 'architecture' && <ArchitectureBlueprint />}
       </main>
-
-      {/* Subtle Footer */}
-      <footer className="border-t border-slate-200 bg-white py-3 px-4 sm:px-6 text-[11px] text-slate-500">
-        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
-          <span>
-            Text-to-SQL with a Clarification Engine · Nancy (Roll No. 26114) · CSE, Dronacharya College of Engineering
-          </span>
-          <span className="font-mono">
-            Read-Only PostgreSQL Role · Parameterized JDBC Execution
-          </span>
-        </div>
-      </footer>
     </div>
   );
 }

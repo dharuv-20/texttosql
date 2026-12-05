@@ -1,8 +1,8 @@
 'use client';
 
 import React from 'react';
-import { AlertCircle, ArrowRight, Database, GitBranch, Key, Table2 } from 'lucide-react';
-import { DATASET_FIXTURES, SCHEMA_METADATA } from '@/lib/datasets';
+import { ArrowRight, Database } from 'lucide-react';
+import { DATASET_FIXTURES } from '@/lib/datasets';
 import { DatabaseFixture, DatasetPresetId } from '@/lib/types';
 
 interface DatabaseExplorerProps {
@@ -21,117 +21,40 @@ export default function DatabaseExplorer({
   const presets = Object.values(DATASET_FIXTURES);
 
   return (
-    <div className="space-y-5">
-      {/* Dataset Selector */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-          <div>
-            <h2 className="text-base font-semibold text-slate-900 flex items-center gap-2">
-              <Database className="w-4 h-4 text-indigo-600" />
-              Database Tables &amp; Sample Data
-            </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              These are the 4 tables you can ask questions about. Switch profiles below to test ties, flips, or empty years.
-            </p>
+    <div className="space-y-4">
+      {/* Compact Dataset Switcher */}
+      <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3 flex-wrap">
+          <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+            <Database className="w-4 h-4 text-indigo-600" />
+            <span>Active Data:</span>
           </div>
-          <button
-            type="button"
-            onClick={() => onTrySensitivityQuery('Best customer by revenue in 2025')}
-            className="inline-flex items-center gap-1.5 text-xs font-medium bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-2 rounded-lg transition shadow-xs"
+          <select
+            value={activePresetId}
+            onChange={(e) => onSelectPreset(e.target.value as DatasetPresetId)}
+            className="text-xs font-medium bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-slate-800 outline-none focus:border-indigo-500"
           >
-            <span>Ask About This Data</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
+            {presets.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.label}
+              </option>
+            ))}
+          </select>
+          <span className="text-xs text-slate-500">{fixture.subtitle}</span>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-          {presets.map((preset) => {
-            const selected = preset.id === activePresetId;
-            return (
-              <button
-                key={preset.id}
-                type="button"
-                onClick={() => onSelectPreset(preset.id)}
-                className={`text-left p-3.5 rounded-xl border transition ${
-                  selected
-                    ? 'bg-indigo-50/70 border-indigo-400 ring-2 ring-indigo-100'
-                    : 'bg-slate-50/60 border-slate-200 hover:bg-slate-100/70'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className={`text-xs font-semibold ${selected ? 'text-indigo-900' : 'text-slate-800'}`}>
-                    {preset.label}
-                  </span>
-                  {selected && (
-                    <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-indigo-600 text-white">
-                      Active
-                    </span>
-                  )}
-                </div>
-                <p className="text-[11px] text-slate-600 mt-1.5 leading-relaxed">{preset.subtitle}</p>
-              </button>
-            );
-          })}
-        </div>
+        <button
+          type="button"
+          onClick={() => onTrySensitivityQuery('Best customer by revenue in 2025')}
+          className="inline-flex items-center gap-1.5 text-xs font-medium bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-2 rounded-lg transition"
+        >
+          <span>Ask About This Data</span>
+          <ArrowRight className="w-3.5 h-3.5" />
+        </button>
       </div>
 
-      {/* Relational ER Schema + Grain Note */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-          <h3 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
-            <GitBranch className="w-4 h-4 text-indigo-600" />
-            Controlled 4-Table Relational Schema
-          </h3>
-          <span className="text-xs font-mono bg-slate-100 text-slate-700 px-2.5 py-1 rounded-md border border-slate-200">
-            customers (1:N) → orders (1:N) → order_items (N:1) ← products
-          </span>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3 mb-4">
-          {SCHEMA_METADATA.map((tbl) => (
-            <div key={tbl.table} className="rounded-lg border border-slate-200 bg-slate-50/60 overflow-hidden">
-              <div className="px-3 py-2 bg-slate-900 text-white flex items-center justify-between">
-                <span className="text-xs font-mono font-semibold flex items-center gap-1.5">
-                  <Table2 className="w-3.5 h-3.5 text-sky-400" />
-                  {tbl.table}
-                </span>
-              </div>
-              <div className="p-2.5 space-y-1.5">
-                <p className="text-[11px] text-slate-500">{tbl.purpose}</p>
-                <div className="divide-y divide-slate-200/70 border-t border-slate-200 pt-1">
-                  {tbl.columns.map((col) => (
-                    <div key={col.name} className="py-1 flex items-center justify-between text-[11px] font-mono">
-                      <span className="text-slate-800 flex items-center gap-1">
-                        {col.key && <Key className="w-3 h-3 text-amber-500" />}
-                        {col.name}
-                      </span>
-                      <span className="text-slate-500 text-[10px]">
-                        {col.key ? `${col.key} · ` : ''}
-                        {col.type}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <div className="rounded-lg bg-amber-50 border border-amber-200 p-3 flex items-start gap-2.5 text-xs text-amber-900">
-          <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-          <div>
-            <strong>Observation Grain Integrity:</strong> Customer rankings query{' '}
-            <code className="font-mono bg-amber-100/80 px-1 rounded">customers</code> +{' '}
-            <code className="font-mono bg-amber-100/80 px-1 rounded">orders</code> only and intentionally omit{' '}
-            <code className="font-mono bg-amber-100/80 px-1 rounded">order_items</code> so multi-item orders are never double-counted in order counts or header amounts. Date filtering uses half-open calendar bounds{' '}
-            <code className="font-mono bg-amber-100/80 px-1 rounded">[YYYY-01-01, (YYYY+1)-01-01)</code>.
-          </div>
-        </div>
-      </div>
-
-      {/* Live Table Rows */}
+      {/* 4 Clean Data Tables */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {/* Customers */}
         <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
           <div className="px-4 py-2.5 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
             <span className="text-xs font-mono font-semibold text-slate-800">
@@ -160,7 +83,6 @@ export default function DatabaseExplorer({
           </div>
         </div>
 
-        {/* Orders */}
         <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
           <div className="px-4 py-2.5 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
             <span className="text-xs font-mono font-semibold text-slate-800">
@@ -193,7 +115,6 @@ export default function DatabaseExplorer({
           </div>
         </div>
 
-        {/* Products */}
         <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
           <div className="px-4 py-2.5 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
             <span className="text-xs font-mono font-semibold text-slate-800">
@@ -222,7 +143,6 @@ export default function DatabaseExplorer({
           </div>
         </div>
 
-        {/* Order Items */}
         <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
           <div className="px-4 py-2.5 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
             <span className="text-xs font-mono font-semibold text-slate-800">
