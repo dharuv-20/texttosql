@@ -99,16 +99,16 @@ export default function HomePage() {
 
   const navItems: Array<{ id: ActiveTab; label: string; icon: React.ReactNode }> = [
     { id: 'workspace', label: 'Ask Questions', icon: <MessageSquareCode className="w-4 h-4" /> },
-    { id: 'database', label: 'Tables & Data', icon: <Database className="w-4 h-4" /> },
-    { id: 'evaluation', label: 'Tests & Accuracy', icon: <FlaskConical className="w-4 h-4" /> },
-    { id: 'architecture', label: 'How It Works & Code', icon: <Layers className="w-4 h-4" /> },
+    { id: 'database', label: 'Data Tables', icon: <Database className="w-4 h-4" /> },
+    { id: 'evaluation', label: 'Test Results', icon: <FlaskConical className="w-4 h-4" /> },
+    { id: 'architecture', label: 'How It Works', icon: <Layers className="w-4 h-4" /> },
   ];
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-screen flex flex-col bg-slate-50">
       {/* Top Application Header */}
       <header className="bg-slate-950 text-white border-b border-slate-800 sticky top-0 z-30">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
           {/* Brand & Project Title */}
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-sky-500 flex items-center justify-center shadow-sm shrink-0">
@@ -117,21 +117,21 @@ export default function HomePage() {
             <div>
               <div className="flex items-center gap-2 flex-wrap">
                 <h1 className="text-sm sm:text-base font-bold tracking-tight text-white">
-                  Text-to-SQL with a Clarification Engine
+                  Text-to-SQL Clarification Engine
                 </h1>
-                <span className="text-[10px] font-mono uppercase bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full flex items-center gap-1">
+                <span className="text-[10px] font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full flex items-center gap-1">
                   <CheckCircle2 className="w-2.5 h-2.5" />
-                  Spring Boot + PostgreSQL Connected
+                  Ready
                 </span>
               </div>
-              <p className="text-[11px] text-slate-400">
-                Ask database questions in plain English — clarifies confusion before running safe SQL
+              <p className="text-xs text-slate-400">
+                Ask database questions in plain English — clarifies unclear words before running safe SQL
               </p>
             </div>
           </div>
 
-          {/* Right Runtime Controls */}
-          <div className="flex items-center gap-2.5 flex-wrap">
+          {/* Right Controls */}
+          <div className="flex items-center gap-2">
             <div className="flex items-center bg-slate-900 border border-slate-800 rounded-lg p-0.5 text-[11px]">
               <button
                 type="button"
@@ -140,7 +140,7 @@ export default function HomePage() {
                   mode === 'full' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'
                 }`}
               >
-                Smart English Mode
+                Smart English
               </button>
               <button
                 type="button"
@@ -149,19 +149,19 @@ export default function HomePage() {
                   mode === 'strict_poc' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'
                 }`}
               >
-                Strict Phrase Mode
+                Strict Mode
               </button>
             </div>
 
-            <div className="hidden md:flex items-center gap-1.5 text-[11px] font-mono bg-slate-900 border border-slate-800 px-2.5 py-1.5 rounded-lg text-slate-300">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-              <span>Read-Only Safe SQL</span>
+            <div className="hidden sm:flex items-center gap-1.5 text-[11px] bg-slate-900 border border-slate-800 px-2.5 py-1.5 rounded-lg text-emerald-300">
+              <ShieldCheck className="w-3.5 h-3.5" />
+              <span>Read-Only Safe</span>
             </div>
           </div>
         </div>
 
         {/* Navigation Tabs */}
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between gap-4 border-t border-slate-900 bg-slate-900/60 overflow-x-auto">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 flex items-center justify-between gap-4 border-t border-slate-900 bg-slate-900/60 overflow-x-auto">
           <nav className="flex items-center gap-1">
             {navItems.map((item) => {
               const active = activeTab === item.id;
@@ -183,15 +183,15 @@ export default function HomePage() {
             })}
           </nav>
 
-          <div className="hidden lg:flex items-center gap-2 text-[11px] text-slate-400 font-mono">
-            <span>Active Dataset:</span>
-            <span className="text-sky-300">{activeFixture.label}</span>
+          <div className="hidden md:flex items-center gap-2 text-[11px] text-slate-400">
+            <span>Data:</span>
+            <span className="text-sky-300 font-medium">{activeFixture.label}</span>
           </div>
         </div>
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5">
+      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-5">
         {activeTab === 'workspace' && (
           <QueryWorkspace
             fixture={activeFixture}

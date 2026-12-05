@@ -22,16 +22,16 @@ export default function DatabaseExplorer({
 
   return (
     <div className="space-y-5">
-      {/* Dataset Profiles & Sensitivity Analysis */}
+      {/* Dataset Selector */}
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div>
             <h2 className="text-base font-semibold text-slate-900 flex items-center gap-2">
               <Database className="w-4 h-4 text-indigo-600" />
-              PostgreSQL Database & Dataset Profiles
+              Database Tables &amp; Sample Data
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              Select an active dataset profile to inspect relational tables and verify ranking, tie-breaking, and empty-period behavior.
+              These are the 4 tables you can ask questions about. Switch profiles below to test ties, flips, or empty years.
             </p>
           </div>
           <button
@@ -39,7 +39,7 @@ export default function DatabaseExplorer({
             onClick={() => onTrySensitivityQuery('Best customer by revenue in 2025')}
             className="inline-flex items-center gap-1.5 text-xs font-medium bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-2 rounded-lg transition shadow-xs"
           >
-            <span>Query Active Dataset</span>
+            <span>Ask About This Data</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>

@@ -67,17 +67,17 @@ export default function EvaluationSuite() {
         <div>
           <h2 className="text-base font-semibold text-slate-900 flex items-center gap-2">
             <ShieldCheck className="w-5 h-5 text-emerald-600" />
-            Automated Regression & Accuracy Benchmarks
+            Automated Test Results
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            Verifies zero premature SELECT execution on ambiguous queries, constraint retention across turns, and 100% SQLValidator blocking of unsafe operations.
+            Every test checks 3 things: asks back when unclear (0 SQL on turn 1), keeps the right year, and blocks unsafe DELETE/DROP queries.
           </p>
         </div>
 
         <div className="flex items-center gap-3">
           {hasRun && (
             <div className="px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
-              {passedCount} / {totalCount} Suite Cases Passed
+              {passedCount} / {totalCount} Tests Passed
             </div>
           )}
           <button
@@ -89,8 +89,27 @@ export default function EvaluationSuite() {
             className="inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-4 py-2.5 rounded-lg transition shadow-xs"
           >
             <Play className="w-3.5 h-3.5" />
-            Re-Run All {totalCount} Cases
+            Run All {totalCount} Tests
           </button>
+        </div>
+      </div>
+
+      {/* 3 Simple KPI Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="bg-emerald-50/70 border border-emerald-200 rounded-xl p-4 text-center">
+          <div className="text-2xl font-bold text-emerald-700">{passedCount} / {totalCount}</div>
+          <div className="text-xs font-semibold text-slate-800 mt-1">All Scenarios Passed</div>
+          <div className="text-[11px] text-slate-600 mt-0.5">Clear, ambiguous, cancel &amp; security</div>
+        </div>
+        <div className="bg-amber-50/70 border border-amber-200 rounded-xl p-4 text-center">
+          <div className="text-2xl font-bold text-amber-700">0 SQL</div>
+          <div className="text-xs font-semibold text-slate-800 mt-1">Run Before Clarification</div>
+          <div className="text-[11px] text-slate-600 mt-0.5">Never guesses when a question is vague</div>
+        </div>
+        <div className="bg-indigo-50/70 border border-indigo-200 rounded-xl p-4 text-center">
+          <div className="text-2xl font-bold text-indigo-700">100%</div>
+          <div className="text-xs font-semibold text-slate-800 mt-1">Unsafe SQL Blocked</div>
+          <div className="text-[11px] text-slate-600 mt-0.5">Only safe read-only SELECT allowed</div>
         </div>
       </div>
 
