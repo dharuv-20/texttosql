@@ -1,14 +1,14 @@
 # Text-to-SQL with a Clarification Engine
 
-Interactive Next.js + React.js showcase prototype for **Text-to-SQL with a Clarification Engine using Java** (B.Tech CSE Project-II, Dronacharya College of Engineering, Gurugram).
+Enterprise analytics interface for **Text-to-SQL with a Clarification Engine using Java, Spring Boot, PostgreSQL, and Jackson**.
 
-## Features
-- **Interactive Query Workspace**: Demonstrates metric, time, comparison, and scope ambiguity detection before SQL execution (`0 SELECTs` during clarification, preserved constraints such as `year=2025` across turns).
-- **Dual Mode Engine**: Switch between **Full Java / LLM Mode** (TC01–TC08, natural phrasing, security/schema gates) and **Strict PoC (Appendix B)** deterministic grammar.
-- **Technical Inspector**: Live **Jackson `QueryIntent` JSON**, parameterized PostgreSQL statements, 5-point `SqlValidator` audit, and **JDBC Statement Trace**.
-- **Database & Sensitivity Simulator**: Interactive 4-table schema (`customers`, `orders`, `products`, `order_items`) and Section 5.4 sensitivity runs (`450 → 800`, `450 → 950` tie, `450 → 951` flip, `Empty 2025`).
-- **Verification & Metrics Suite**: Automated 17-case verification runner (`POC-01`–`POC-09`, `TC01`–`TC08`, Security checks) and Table 5.2 comparison against direct Text-to-SQL.
-- **Architecture & Java Blueprint**: Interactive workflow diagram and reference Spring Boot / Jackson / JDBC code modules.
+## Core Capabilities
+- **Query Workspace**: Detects metric, time, comparison, and scope ambiguity before SQL execution (`0 SELECTs` during clarification while preserving constraints such as `year=2025` across turns).
+- **Dual Execution Modes**: Switch between **Semantic NLU Mode** and **Strict Grammar Mode**.
+- **Technical Inspector**: Live **Jackson `QueryIntent` JSON**, parameterized PostgreSQL statements, 5-point `SqlValidator` security audit, and **JDBC Statement Trace**.
+- **Schema & Data Explorer**: 4-table relational schema (`customers`, `orders`, `products`, `order_items`) with switchable dataset profiles for tie-breaking, margin flips, and empty-period checks.
+- **Test Suite & Benchmarks**: Automated 17-case regression & security suite alongside evaluation measures comparing against direct Text-to-SQL.
+- **System Architecture**: Interactive clarification pipeline and reference Spring Boot / Jackson / JDBC modules.
 
 ## Running Locally
 

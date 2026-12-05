@@ -13,9 +13,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'Text-to-SQL with Clarification Engine | Java & Spring Boot Prototype',
+  title: 'Text-to-SQL Clarification Engine | Enterprise Analytics Console',
   description:
-    'Interactive end-to-end viva demonstration prototype for Text-to-SQL with a Clarification Engine (Nancy, Roll No. 26114, Dronacharya College of Engineering).',
+    'Natural-language to SQL analytics platform with ambiguity detection, interactive clarification, schema validation, and read-only PostgreSQL execution.',
 };
 
 export default function RootLayout({

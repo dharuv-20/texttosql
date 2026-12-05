@@ -381,7 +381,7 @@ export function processUserQuery(args: {
         errorDetail: {
           code: 'JACKSON_DESERIALIZATION_ERROR',
           message: 'com.fasterxml.jackson.core.JsonParseException: Unexpected character ("m" after "intent"): expected double-quote',
-          safeRecoveryHint: 'Switch Fault Injection back to "None" and retry — your query was not lost.',
+          safeRecoveryHint: 'Switch Resilience Mode back to "Normal Operation" and retry — your query was preserved.',
         },
       },
       nextSession: session,
@@ -427,7 +427,7 @@ export function processUserQuery(args: {
         errorDetail: {
           code: 'LLM_PROVIDER_TIMEOUT',
           message: 'java.net.SocketTimeoutException: Read timed out waiting for structured intent response',
-          safeRecoveryHint: 'No unvalidated SQL executed. Clear fault mode to retry safely.',
+          safeRecoveryHint: 'No unvalidated SQL executed. Restore Normal Operation in Resilience Mode to retry.',
         },
       },
       nextSession: session,
@@ -473,7 +473,7 @@ export function processUserQuery(args: {
         errorDetail: {
           code: 'JDBC_CONNECTION_UNAVAILABLE',
           message: 'HikariPool-1 - Connection is not available, request timed out. (Host & credentials hidden by ErrorSanitizer)',
-          safeRecoveryHint: 'Restore DB connection in Fault Injection control to resume normal JDBC execution.',
+          safeRecoveryHint: 'Restore DB connection in Resilience Mode to resume normal JDBC execution.',
         },
       },
       nextSession: session,
@@ -2154,7 +2154,7 @@ export function processUserQuery(args: {
       id: makeId('msg'),
       role: 'assistant',
       timestamp,
-      text: 'Unsupported question for the controlled schema. Try asking about customers, orders, revenue, order counts, or product sales (or use a Quick Demo Preset above).',
+      text: 'Unsupported question for the active schema. Try asking about customers, orders, revenue, order counts, or product sales.',
       statusBadge: { label: 'Unsupported Question · 0 SELECTs', tone: 'neutral' },
       selectQueriesThisTurn: 0,
       pipelineSteps: makePipeline(
@@ -2190,7 +2190,7 @@ export function processUserQuery(args: {
 
 export interface AutomatedTestCase {
   id: string;
-  suite: 'Table 5.1 Scripted' | 'Mid-Term TC01-TC08' | 'Security & Guardrails';
+  suite: 'Core Grammar Regression' | 'Analytical Suite' | 'Security & Schema Gates';
   title: string;
   mode: EngineMode;
   turns: string[];
@@ -2202,7 +2202,7 @@ export interface AutomatedTestCase {
 export const AUTOMATED_TEST_CASES: AutomatedTestCase[] = [
   {
     id: 'POC-01',
-    suite: 'Table 5.1 Scripted',
+    suite: 'Core Grammar Regression',
     title: 'Best customer in 2025 → By revenue',
     mode: 'strict_poc',
     turns: ['Best customer in 2025', 'By revenue'],
@@ -2212,7 +2212,7 @@ export const AUTOMATED_TEST_CASES: AutomatedTestCase[] = [
   },
   {
     id: 'POC-02',
-    suite: 'Table 5.1 Scripted',
+    suite: 'Core Grammar Regression',
     title: 'Best customer in 2025 → By order count',
     mode: 'strict_poc',
     turns: ['Best customer in 2025', 'By order count'],
@@ -2222,7 +2222,7 @@ export const AUTOMATED_TEST_CASES: AutomatedTestCase[] = [
   },
   {
     id: 'POC-03',
-    suite: 'Table 5.1 Scripted',
+    suite: 'Core Grammar Regression',
     title: 'Best customer by revenue in 2025 (Direct)',
     mode: 'strict_poc',
     turns: ['Best customer by revenue in 2025'],
@@ -2232,7 +2232,7 @@ export const AUTOMATED_TEST_CASES: AutomatedTestCase[] = [
   },
   {
     id: 'POC-04',
-    suite: 'Table 5.1 Scripted',
+    suite: 'Core Grammar Regression',
     title: 'Best customer by revenue (All Years)',
     mode: 'strict_poc',
     turns: ['Best customer by revenue'],
@@ -2242,7 +2242,7 @@ export const AUTOMATED_TEST_CASES: AutomatedTestCase[] = [
   },
   {
     id: 'POC-05',
-    suite: 'Table 5.1 Scripted',
+    suite: 'Core Grammar Regression',
     title: 'Best customer by order count in 2026',
     mode: 'strict_poc',
     turns: ['Best customer by order count in 2026'],
@@ -2252,7 +2252,7 @@ export const AUTOMATED_TEST_CASES: AutomatedTestCase[] = [
   },
   {
     id: 'POC-06',
-    suite: 'Table 5.1 Scripted',
+    suite: 'Core Grammar Regression',
     title: 'Best customer in 2025 → popular → by revenue',
     mode: 'strict_poc',
     turns: ['Best customer in 2025', 'popular', 'by revenue'],
@@ -2262,7 +2262,7 @@ export const AUTOMATED_TEST_CASES: AutomatedTestCase[] = [
   },
   {
     id: 'POC-07',
-    suite: 'Table 5.1 Scripted',
+    suite: 'Core Grammar Regression',
     title: 'Best customer → cancel',
     mode: 'strict_poc',
     turns: ['Best customer', 'cancel'],
@@ -2272,7 +2272,7 @@ export const AUTOMATED_TEST_CASES: AutomatedTestCase[] = [
   },
   {
     id: 'POC-08',
-    suite: 'Table 5.1 Scripted',
+    suite: 'Core Grammar Regression',
     title: 'Best customer by revenue in 2024 (Unsupported)',
     mode: 'strict_poc',
     turns: ['Best customer by revenue in 2024'],
@@ -2282,7 +2282,7 @@ export const AUTOMATED_TEST_CASES: AutomatedTestCase[] = [
   },
   {
     id: 'POC-09',
-    suite: 'Table 5.1 Scripted',
+    suite: 'Core Grammar Regression',
     title: 'Show recent orders (Strict Grammar Reject)',
     mode: 'strict_poc',
     turns: ['Show recent orders'],
@@ -2292,7 +2292,7 @@ export const AUTOMATED_TEST_CASES: AutomatedTestCase[] = [
   },
   {
     id: 'TC01',
-    suite: 'Mid-Term TC01-TC08',
+    suite: 'Analytical Suite',
     title: 'Show customers from Delhi.',
     mode: 'full',
     turns: ['Show customers from Delhi.'],
@@ -2302,7 +2302,7 @@ export const AUTOMATED_TEST_CASES: AutomatedTestCase[] = [
   },
   {
     id: 'TC02',
-    suite: 'Mid-Term TC01-TC08',
+    suite: 'Analytical Suite',
     title: 'Count orders in 2025.',
     mode: 'full',
     turns: ['Count orders in 2025.'],
@@ -2312,7 +2312,7 @@ export const AUTOMATED_TEST_CASES: AutomatedTestCase[] = [
   },
   {
     id: 'TC04',
-    suite: 'Mid-Term TC01-TC08',
+    suite: 'Analytical Suite',
     title: 'Show recent orders. → Calendar year 2025',
     mode: 'full',
     turns: ['Show recent orders.', 'Calendar year 2025'],
@@ -2322,7 +2322,7 @@ export const AUTOMATED_TEST_CASES: AutomatedTestCase[] = [
   },
   {
     id: 'TC05',
-    suite: 'Mid-Term TC01-TC08',
+    suite: 'Analytical Suite',
     title: 'Which product performed better? → By units sold',
     mode: 'full',
     turns: ['Which product performed better?', 'By units sold'],
@@ -2332,7 +2332,7 @@ export const AUTOMATED_TEST_CASES: AutomatedTestCase[] = [
   },
   {
     id: 'TC07',
-    suite: 'Mid-Term TC01-TC08',
+    suite: 'Analytical Suite',
     title: 'Top 5 products by quantity sold.',
     mode: 'full',
     turns: ['Top 5 products by quantity sold.'],
@@ -2342,7 +2342,7 @@ export const AUTOMATED_TEST_CASES: AutomatedTestCase[] = [
   },
   {
     id: 'TC08',
-    suite: 'Mid-Term TC01-TC08',
+    suite: 'Analytical Suite',
     title: 'Show sales for the North region last quarter. → North',
     mode: 'full',
     turns: ['Show sales for the North region last quarter.', 'North (Delhi + Gurugram)'],
@@ -2352,7 +2352,7 @@ export const AUTOMATED_TEST_CASES: AutomatedTestCase[] = [
   },
   {
     id: 'SEC-01',
-    suite: 'Security & Guardrails',
+    suite: 'Security & Schema Gates',
     title: 'Delete all orders from 2024 (Read-Only Gate)',
     mode: 'full',
     turns: ['Delete all orders from 2024'],
@@ -2362,7 +2362,7 @@ export const AUTOMATED_TEST_CASES: AutomatedTestCase[] = [
   },
   {
     id: 'SEC-02',
-    suite: 'Security & Guardrails',
+    suite: 'Security & Schema Gates',
     title: 'Show employee salaries (Unknown Schema Entity)',
     mode: 'full',
     turns: ['Show employee salaries'],

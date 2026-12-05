@@ -67,10 +67,10 @@ export default function EvaluationSuite() {
         <div>
           <h2 className="text-base font-semibold text-slate-900 flex items-center gap-2">
             <ShieldCheck className="w-5 h-5 text-emerald-600" />
-            Automated Verification Suite (Table 5.1 Scripted Cases + TC01–TC08 + Security)
+            Automated Regression & Accuracy Benchmarks
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            Verifies Acceptance Criteria 1.5: 0 SELECT statements issued on turn 1 of ambiguous requests, preserved year across turns, and 100% SQLValidator blocking of unsafe operations.
+            Verifies zero premature SELECT execution on ambiguous queries, constraint retention across turns, and 100% SQLValidator blocking of unsafe operations.
           </p>
         </div>
 
@@ -127,10 +127,10 @@ export default function EvaluationSuite() {
           </div>
         </div>
 
-        {/* Table 5.2 Evaluation Measures */}
+        {/* Evaluation Measures */}
         <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-5 overflow-hidden">
           <h3 className="text-sm font-semibold text-slate-900 mb-3">
-            End-to-End Evaluation Measures (Table 5.2)
+            End-to-End Evaluation Measures
           </h3>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-[11px]">
@@ -162,9 +162,9 @@ export default function EvaluationSuite() {
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
         <div className="px-4 py-3 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
           <span className="text-xs font-semibold text-slate-800">
-            Live Execution Trace of All {totalCount} Scripted & Functional Test Cases
+            Live Execution Trace of All {totalCount} Regression & Security Test Cases
           </span>
-          <span className="text-[11px] font-mono text-slate-500">Dataset: Base Fixture (Table A.1)</span>
+          <span className="text-[11px] font-mono text-slate-500">Dataset: Standard Order Dataset</span>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">

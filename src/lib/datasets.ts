@@ -26,8 +26,8 @@ const BASE_ORDER_ITEMS = [
 export const DATASET_FIXTURES: Record<DatasetPresetId, DatabaseFixture> = {
   base_fixture: {
     id: 'base_fixture',
-    label: 'Base Fixture (Appendix A)',
-    subtitle: 'Exact 5-order demonstration dataset: Asha leads revenue (1,600), Dev leads count (3) in 2025.',
+    label: 'Standard Order Dataset',
+    subtitle: 'Primary 2025–2026 relational dataset: Asha leads revenue (1,600), Dev leads order count (3) in 2025.',
     customers: BASE_CUSTOMERS,
     orders: [
       { order_id: 1, customer_id: 1, order_date: '2025-01-01', order_amount: 1600 },
@@ -41,8 +41,8 @@ export const DATASET_FIXTURES: Record<DatasetPresetId, DatabaseFixture> = {
   },
   dev_800: {
     id: 'dev_800',
-    label: 'Sensitivity Run 1: Dev Raised (450 → 800)',
-    subtitle: 'Section 5.4 Run 1 — Dev total becomes 1,450; Asha remains first in 2025 at 1,600.',
+    label: 'Profile 1: Updated Q2 Order (450 → 800)',
+    subtitle: 'Dev total rises to 1,450 while Asha remains first in 2025 at 1,600.',
     customers: BASE_CUSTOMERS,
     orders: [
       { order_id: 1, customer_id: 1, order_date: '2025-01-01', order_amount: 1600 },
@@ -56,8 +56,8 @@ export const DATASET_FIXTURES: Record<DatasetPresetId, DatabaseFixture> = {
   },
   tie_950: {
     id: 'tie_950',
-    label: 'Sensitivity Run 2: Exact Tie (450 → 950)',
-    subtitle: 'Section 5.4 Run 2 — Both Asha & Dev equal 1,600; Asha wins tie via lower customer_id = 1.',
+    label: 'Profile 2: Exact Revenue Tie (450 → 950)',
+    subtitle: 'Both Asha & Dev equal 1,600; deterministic tie-breaker selects lower customer_id = 1.',
     customers: BASE_CUSTOMERS,
     orders: [
       { order_id: 1, customer_id: 1, order_date: '2025-01-01', order_amount: 1600 },
@@ -71,8 +71,8 @@ export const DATASET_FIXTURES: Record<DatasetPresetId, DatabaseFixture> = {
   },
   flip_951: {
     id: 'flip_951',
-    label: 'Sensitivity Run 3: 1-Unit Flip (450 → 951)',
-    subtitle: 'Section 5.4 Run 3 — Dev reaches 1,601 and flips the 2025 revenue winner by exactly 1 unit.',
+    label: 'Profile 3: 1-Unit Lead Flip (450 → 951)',
+    subtitle: 'Dev reaches 1,601 and takes the 2025 revenue lead by exactly 1 unit.',
     customers: BASE_CUSTOMERS,
     orders: [
       { order_id: 1, customer_id: 1, order_date: '2025-01-01', order_amount: 1600 },
@@ -86,8 +86,8 @@ export const DATASET_FIXTURES: Record<DatasetPresetId, DatabaseFixture> = {
   },
   empty_2025: {
     id: 'empty_2025',
-    label: 'Sensitivity Run 4: Empty 2025 Population',
-    subtitle: 'Section 5.4 Run 4 — Only Mira (2026) remains; 2025 queries return an explicit empty result.',
+    label: 'Profile 4: Empty 2025 Period',
+    subtitle: 'Only 2026 records present; 2025 queries return an explicit empty result without fallback.',
     customers: BASE_CUSTOMERS,
     orders: [
       { order_id: 5, customer_id: 3, order_date: '2026-01-01', order_amount: 2200 },
@@ -97,8 +97,8 @@ export const DATASET_FIXTURES: Record<DatasetPresetId, DatabaseFixture> = {
   },
   extended_enterprise: {
     id: 'extended_enterprise',
-    label: 'Extended 4-Table Schema Dataset',
-    subtitle: 'Multi-city customers & rich product order lines for broader analytical viva demos.',
+    label: 'Extended Enterprise Dataset',
+    subtitle: 'Multi-city customers and expanded product order lines across 2025–2026.',
     customers: [
       { customer_id: 1, customer_name: 'Asha', city: 'Delhi' },
       { customer_id: 2, customer_name: 'Dev', city: 'Gurugram' },

@@ -25,7 +25,7 @@ export default function ArchitectureBlueprint() {
           <div>
             <h2 className="text-base font-semibold text-slate-900 flex items-center gap-2">
               <Layers className="w-4 h-4 text-indigo-600" />
-              System Architecture & Clarification Workflow (Fig. 3.1 & Fig. 4.1)
+              System Architecture & Clarification Pipeline
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
               Probabilistic LLM interpretation is isolated from deterministic Java workflow control, schema validation, and PostgreSQL JDBC execution.
@@ -130,7 +130,7 @@ export default function ArchitectureBlueprint() {
 
         {/* Tech Stack Justification Table */}
         <div className="xl:col-span-5 bg-white rounded-xl border border-slate-200 shadow-sm p-5">
-          <h3 className="text-sm font-semibold text-slate-900 mb-3">Technology Stack (Chapter 2 / Section 5)</h3>
+          <h3 className="text-sm font-semibold text-slate-900 mb-3">Technology Stack</h3>
           <div className="divide-y divide-slate-100">
             {techStack.map((item) => (
               <div key={item.layer} className="py-2.5">

@@ -158,21 +158,21 @@ export default function QueryWorkspace({
 
   return (
     <div className="space-y-4">
-      {/* Top Preset Bar + Fault Injection Controls */}
+      {/* Top Sample Query Bar + Pipeline Diagnostics */}
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
           <div className="flex items-center gap-2">
             <Sparkles className="w-4 h-4 text-indigo-600" />
-            <h2 className="text-sm font-semibold text-slate-800">Quick Viva Demonstration Presets</h2>
+            <h2 className="text-sm font-semibold text-slate-800">Sample Analytical Queries</h2>
             <span className="text-xs text-slate-500 hidden sm:inline">
-              (Click any query to run against active fixture: <strong className="text-slate-700">{fixture.label}</strong>)
+              (Dataset: <strong className="text-slate-700">{fixture.label}</strong>)
             </span>
           </div>
 
           <div className="flex items-center gap-2">
             <label className="text-xs font-medium text-slate-600 flex items-center gap-1.5">
               <ShieldAlert className="w-3.5 h-3.5 text-slate-500" />
-              Fault Simulator:
+              Resilience Mode:
             </label>
             <select
               value={faultMode}
@@ -183,10 +183,10 @@ export default function QueryWorkspace({
                   : 'border-rose-300 bg-rose-50 text-rose-800'
               }`}
             >
-              <option value="none">None (Healthy Pipeline)</option>
-              <option value="malformed_json">Simulate Malformed LLM JSON (Jackson)</option>
-              <option value="llm_timeout">Simulate LLM API Timeout (504)</option>
-              <option value="db_unavailable">Simulate PostgreSQL Connection Failure</option>
+              <option value="none">Normal Operation</option>
+              <option value="malformed_json">Test Malformed JSON Recovery</option>
+              <option value="llm_timeout">Test LLM Timeout Handling (504)</option>
+              <option value="db_unavailable">Test DB Connection Failover</option>
             </select>
           </div>
         </div>
@@ -441,9 +441,9 @@ export default function QueryWorkspace({
                 onChange={(e) => setInput(e.target.value)}
                 placeholder={
                   session.pending
-                    ? 'Reply to clarification (e.g. "By revenue", "By order count", "popular", or "cancel")...'
+                    ? 'Reply to clarification (e.g. "By revenue", "By order count", or "cancel")...'
                     : mode === 'strict_poc'
-                    ? 'Strict PoC Grammar (e.g. "Best customer in 2025", "Best customer by revenue")...'
+                    ? 'Enter a strict grammar query (e.g. "Best customer in 2025", "Best customer by revenue")...'
                     : 'Ask a database question in natural language (e.g. "Best customer in 2025")...'
                 }
                 className="flex-1 bg-white border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 rounded-lg px-3.5 py-2.5 text-sm outline-none transition"
@@ -470,7 +470,7 @@ export default function QueryWorkspace({
                 <h3 className="text-sm font-semibold text-slate-800">Execution Pipeline State</h3>
               </div>
               <span className="text-[11px] font-mono text-slate-500">
-                Mode: {mode === 'full' ? 'Java / LLM Semantic' : 'Appendix B Grammar'}
+                Engine: {mode === 'full' ? 'Semantic NLU' : 'Strict Grammar'}
               </span>
             </div>
 

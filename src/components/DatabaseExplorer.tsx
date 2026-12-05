@@ -22,16 +22,16 @@ export default function DatabaseExplorer({
 
   return (
     <div className="space-y-5">
-      {/* Section 5.4 Sensitivity Fixture Switcher */}
+      {/* Dataset Profiles & Sensitivity Analysis */}
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div>
             <h2 className="text-base font-semibold text-slate-900 flex items-center gap-2">
               <Database className="w-4 h-4 text-indigo-600" />
-              PostgreSQL Fixture & Sensitivity Simulator (Appendix A + Section 5.4)
+              PostgreSQL Database & Dataset Profiles
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              Switch live database configurations to demonstrate tie-breaking, 1-unit winner flips, empty populations, and extended multi-city tables.
+              Select an active dataset profile to inspect relational tables and verify ranking, tie-breaking, and empty-period behavior.
             </p>
           </div>
           <button
@@ -39,7 +39,7 @@ export default function DatabaseExplorer({
             onClick={() => onTrySensitivityQuery('Best customer by revenue in 2025')}
             className="inline-flex items-center gap-1.5 text-xs font-medium bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-2 rounded-lg transition shadow-xs"
           >
-            <span>Test Active Fixture in Workspace</span>
+            <span>Query Active Dataset</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>
@@ -80,7 +80,7 @@ export default function DatabaseExplorer({
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
           <h3 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
             <GitBranch className="w-4 h-4 text-indigo-600" />
-            Controlled 4-Table Relational Schema (Fig. 4.2)
+            Controlled 4-Table Relational Schema
           </h3>
           <span className="text-xs font-mono bg-slate-100 text-slate-700 px-2.5 py-1 rounded-md border border-slate-200">
             customers (1:N) → orders (1:N) → order_items (N:1) ← products
@@ -120,7 +120,7 @@ export default function DatabaseExplorer({
         <div className="rounded-lg bg-amber-50 border border-amber-200 p-3 flex items-start gap-2.5 text-xs text-amber-900">
           <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
           <div>
-            <strong>Observation Grain Integrity (Section 2.3):</strong> Customer rankings query{' '}
+            <strong>Observation Grain Integrity:</strong> Customer rankings query{' '}
             <code className="font-mono bg-amber-100/80 px-1 rounded">customers</code> +{' '}
             <code className="font-mono bg-amber-100/80 px-1 rounded">orders</code> only and intentionally omit{' '}
             <code className="font-mono bg-amber-100/80 px-1 rounded">order_items</code> so multi-item orders are never double-counted in order counts or header amounts. Date filtering uses half-open calendar bounds{' '}

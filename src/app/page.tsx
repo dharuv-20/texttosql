@@ -99,9 +99,9 @@ export default function HomePage() {
 
   const navItems: Array<{ id: ActiveTab; label: string; icon: React.ReactNode }> = [
     { id: 'workspace', label: 'Query Workspace', icon: <MessageSquareCode className="w-4 h-4" /> },
-    { id: 'database', label: 'Database & Sensitivity', icon: <Database className="w-4 h-4" /> },
-    { id: 'evaluation', label: 'Verification & Metrics', icon: <FlaskConical className="w-4 h-4" /> },
-    { id: 'architecture', label: 'Architecture & Java', icon: <Layers className="w-4 h-4" /> },
+    { id: 'database', label: 'Schema & Data', icon: <Database className="w-4 h-4" /> },
+    { id: 'evaluation', label: 'Test Suite & Benchmarks', icon: <FlaskConical className="w-4 h-4" /> },
+    { id: 'architecture', label: 'System Architecture', icon: <Layers className="w-4 h-4" /> },
   ];
 
   return (
@@ -125,7 +125,7 @@ export default function HomePage() {
                 </span>
               </div>
               <p className="text-[11px] text-slate-400">
-                Project-II Viva Showcase · Nancy (Roll No. 26114) · CSE, Dronacharya College of Engineering, Gurugram
+                Java 21 · Spring Boot 3.3 · PostgreSQL 16 · Jackson Intent Engine
               </p>
             </div>
           </div>
@@ -140,7 +140,7 @@ export default function HomePage() {
                   mode === 'full' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'
                 }`}
               >
-                Full Java / LLM Mode
+                Semantic NLU Mode
               </button>
               <button
                 type="button"
@@ -149,7 +149,7 @@ export default function HomePage() {
                   mode === 'strict_poc' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'
                 }`}
               >
-                Strict PoC (Appendix B)
+                Strict Grammar Mode
               </button>
             </div>
 
@@ -184,7 +184,7 @@ export default function HomePage() {
           </nav>
 
           <div className="hidden lg:flex items-center gap-2 text-[11px] text-slate-400 font-mono">
-            <span>Active Fixture:</span>
+            <span>Active Dataset:</span>
             <span className="text-sky-300">{activeFixture.label}</span>
           </div>
         </div>
@@ -227,10 +227,10 @@ export default function HomePage() {
       <footer className="border-t border-slate-200 bg-white py-3 px-4 sm:px-6 text-[11px] text-slate-500">
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
           <span>
-            B.Tech CSE Mid-Term Project-II · Submitted to Dr. Ashima Mehta (HOD) & Prof. Mrs. Vimmi Malhotra
+            Text-to-SQL with a Clarification Engine · Nancy (Roll No. 26114) · CSE, Dronacharya College of Engineering
           </span>
           <span className="font-mono">
-            Interactive Prototype · Deterministic Fixture + Read-Only SQL Gate
+            Read-Only PostgreSQL Role · Parameterized JDBC Execution
           </span>
         </div>
       </footer>
